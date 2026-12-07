@@ -1,26 +1,36 @@
 import React from 'react';
 import {useEffect, useState} from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View, FlatList } from 'react-native';
+import { StyleSheet, Text, View, FlatList, TextInput } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 export default function App() {
   const [posts, setPosts]= useState([]);
+  const [searchText, setSearchText]= useState('');
 
   useEffect(()=>{
     fetch('https://dummyjson.com/posts/tag/love').then((response)=>response.json()).then((data)=> setPosts(data.posts)).catch((error)=> console.error('API hatası: ', error));
   }, []);
 
+  const filteredPosts= posts.filter((item) => item.title.toLowerCase().includes(searchText.trim().toLowerCase()));
+
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.container}>
         <StatusBar style="auto" />
-        <FlatList data={posts} keyExtractor={(item) => item.id.toString()} contentContainerStyle={styles.liste} renderItem={({item})=>(
-          <View style={styles.aaa}>
-            <Text style={styles.text}>{item.title}</Text>
-            <Text style={styles.bbb}>Görüntülenme: {item.views}     |     Beğeni: {item.reactions?.likes}</Text>
-          </View>
-        )}/>
+        <TextInput style={styles.arama} value={searchText} onChangeText={setSearchText} placeholder="Ara"/>
+
+        <FlatList data={filteredPosts} keyExtractor={(item) => item.id.toString()} contentContainerStyle={styles.liste} renderItem={({item})=> {
+          const likes= item.reactions?.likes ?? 0;
+          const views= item.views ?? 0;
+          const likeRate= views > 0 ? ((likes/views)*100).toFixed(1):'-';
+          return(
+            <View style={styles.aaa}>
+              <Text style={styles.text}>{item.title}</Text>
+              <Text style={styles.bbb}>Görüntülenme: {views}     |     Beğeni: {likes}     |     Beğeni Oranı: %{likeRate}</Text>
+            </View>
+          );
+        }}/>
       </SafeAreaView>
     </SafeAreaProvider>
   );
@@ -46,5 +56,15 @@ const styles = StyleSheet.create({
   bbb:{
     fontSize:15,
     color:'red',
-  }
+  },
+  liste:{
+    padding:30,
+  },
+  arama:{
+    backgroundColor: '#ffffff',
+    margin: 10,
+    padding: 10,
+    borderRadius: 10,
+    fontSize: 16,
+  },
 });
