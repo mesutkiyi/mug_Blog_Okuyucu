@@ -1,7 +1,7 @@
 import React from 'react';
 import {useEffect, useState} from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View, FlatList, TextInput } from 'react-native';
+import { StyleSheet, Text, View, FlatList, TextInput, TouchableOpacity, } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 export default function App() {
@@ -14,6 +14,13 @@ export default function App() {
 
   const filteredPosts= posts.filter((item) => item.title.toLowerCase().includes(searchText.trim().toLowerCase()));
 
+  const calculateReadTime= (body= '') =>{
+    const kelimeSayisi = body.trim().split(/\s+/).filter(Boolean).length;
+    //???
+    return Math.max(1, Math.ceil(kelimeSayisi /4));
+
+  }
+
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.container}>
@@ -24,13 +31,16 @@ export default function App() {
           const likes= item.reactions?.likes ?? 0;
           const views= item.views ?? 0;
           const likeRate= views > 0 ? ((likes/views)*100).toFixed(1):'-';
+          const readTime= calculateReadTime(item.body);
           return(
             <View style={styles.aaa}>
               <Text style={styles.text}>{item.title}</Text>
-              <Text style={styles.bbb}>Görüntülenme: {views}     |     Beğeni: {likes}     |     Beğeni Oranı: %{likeRate}</Text>
+              <Text style={styles.bbb}>Görüntülenme: {views}     |     Beğeni: {likes}     |     Beğeni Oranı: %{likeRate}     |     Tahmini Okuma Süresi: {readTime} dk</Text>
             </View>
           );
-        }}/>
+        }} ListEmptyComponent={
+          <Text>Bulunamadı</Text>
+        }/>
       </SafeAreaView>
     </SafeAreaProvider>
   );
