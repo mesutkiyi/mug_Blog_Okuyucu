@@ -1,10 +1,20 @@
 import React from 'react';
 import {useEffect, useState} from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View, FlatList, TextInput, TouchableOpacity, } from 'react-native';
+import { StyleSheet, Text, View, FlatList, TextInput, TouchableOpacity, ScrollView, } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import {NavigationContainer} from '@react-navigation/native';
+import {createNativeStackNavigator} from '@react-navigation/native-stack';
 
-export default function App() {
+const Stack = createNativeStackNavigator();
+
+const calculateReadTime= (body= '') =>{
+  const kelimeSayisi = body.trim().split(/\s+/).filter(Boolean).length;
+  //???
+  return Math.max(1, Math.ceil(kelimeSayisi /4));
+}
+
+function TitleScreen({navigation}) {
   const [posts, setPosts]= useState([]);
   const [searchText, setSearchText]= useState('');
 
@@ -13,35 +23,58 @@ export default function App() {
   }, []);
 
   const filteredPosts= posts.filter((item) => item.title.toLowerCase().includes(searchText.trim().toLowerCase()));
+  return (
+    <View style={styles.container}>
+      <TextInput style={styles.arama} value={searchText} onChangeText={setSearchText} placeholder="Ara"/>
 
-  const calculateReadTime= (body= '') =>{
-    const kelimeSayisi = body.trim().split(/\s+/).filter(Boolean).length;
-    //???
-    return Math.max(1, Math.ceil(kelimeSayisi /4));
+      <FlatList data={filteredPosts} keyExtractor={(item) => item.id.toString()} contentContainerStyle={styles.liste} renderItem={({item})=> {
+        const likes= item.reactions?.likes ?? 0;
+        const views= item.views ?? 0;
+        const likeRate= views > 0 ? ((likes/views)*100).toFixed(1):'-';
+        const readTime= calculateReadTime(item.body);
 
-  }
+        return(
+          <TouchableOpacity style={styles.aaa} onPress={()=> navigation.navigate('Detay', {post:item})}>
+            <Text style={styles.text}>{item.title}</Text>
+            <Text style={styles.bbb}>Görüntülenme: {views}     |     Beğeni: {likes}     |     Beğeni Oranı: %{likeRate}     |     Tahmini Okuma Süresi: {readTime} dk</Text>
+          </TouchableOpacity>
+          );
+      }} ListEmptyComponent={
+        <Text>Bulunamadı</Text>
+      }/>
+    </View>
+  );
+}
 
+function DetailScreen({route}) {
+  const {post}= route.params;
+  const likes= post.reactions?.likes ?? 0;
+  const dislikes= post.reactions?.dislikes ?? 0;
+  const readTime= calculateReadTime(post.body);
+
+  return(
+    <ScrollView>
+    <Text>{post.title}</Text>
+    <Text>Okuma süresi: {readTime} dk</Text>
+    <Text>Beğeni: {likes} | Beğenememe: {dislikes} | Görüntülenme Sayısı: {post.views ?? 0}</Text>
+
+    <View>{(post.tags|| []).map((tag) => (<View key={tag}><Text>#{tag}</Text></View>))}</View>
+    <Text>{post.body}</Text>
+    </ScrollView>
+  );
+}
+
+
+export default function App() {
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={styles.container}>
         <StatusBar style="auto" />
-        <TextInput style={styles.arama} value={searchText} onChangeText={setSearchText} placeholder="Ara"/>
-
-        <FlatList data={filteredPosts} keyExtractor={(item) => item.id.toString()} contentContainerStyle={styles.liste} renderItem={({item})=> {
-          const likes= item.reactions?.likes ?? 0;
-          const views= item.views ?? 0;
-          const likeRate= views > 0 ? ((likes/views)*100).toFixed(1):'-';
-          const readTime= calculateReadTime(item.body);
-          return(
-            <View style={styles.aaa}>
-              <Text style={styles.text}>{item.title}</Text>
-              <Text style={styles.bbb}>Görüntülenme: {views}     |     Beğeni: {likes}     |     Beğeni Oranı: %{likeRate}     |     Tahmini Okuma Süresi: {readTime} dk</Text>
-            </View>
-          );
-        }} ListEmptyComponent={
-          <Text>Bulunamadı</Text>
-        }/>
-      </SafeAreaView>
+        <NavigationContainer>
+          <Stack.Navigator>
+            <Stack.Screen name="Baslik" component={TitleScreen} options={{title: 'Love temalı bloglar'}}/>
+            <Stack.Screen name="Detay" component={DetailScreen} options={{title: 'Detaylar'}}/>
+          </Stack.Navigator>
+        </NavigationContainer>
     </SafeAreaProvider>
   );
 }
