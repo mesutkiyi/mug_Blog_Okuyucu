@@ -62,13 +62,13 @@ function DetailScreen({route, navigation}) {
   const readTime= calculateReadTime(post.body);
 
   return(
-    <ScrollView>
-    <Text>{post.title}</Text>
-    <Text>Okuma süresi: {readTime} dk</Text>
-    <Text>Beğeni: {likes} | Beğenememe: {dislikes} | Görüntülenme Sayısı: {post.views ?? 0}</Text>
+    <ScrollView style={styles.detayContainer}>
+    <Text style={styles.detayBaslik}>{post.title}</Text>
+    <Text style={styles.detayBilgiler}>Okuma süresi: {readTime} dk</Text>
+    <Text style={styles.detayBilgiler}>Beğeni: {likes} | Beğenememe: {dislikes} | Görüntülenme Sayısı: {post.views ?? 0}</Text>
 
-    <View>{(post.tags|| []).map((tag) => (<TouchableOpacity key={tag} onPress={()=>navigation.push('Baslik',{tag})}><Text>#{tag}</Text></TouchableOpacity>))}</View>
-    <Text>{post.body}</Text>
+    <View style={styles.etiketYeri}>{(post.tags|| []).map((tag) => (<TouchableOpacity style={styles.etiket} key={tag} onPress={()=>navigation.push('Baslik',{tag})}><Text style={styles.etiketMetin}>#{tag}</Text></TouchableOpacity>))}</View>
+    <Text style={styles.detayMetin}>    {post.body}</Text>
     </ScrollView>
   );
 }
@@ -90,13 +90,13 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#ddd',
+    backgroundColor: '#ccc',
     alignItems: 'center',
     justifyContent: 'center',
   },
   text:{
     fontSize:40,
-    fontWeight:700,
+    fontWeight:'700',
   },
   aaa:{
     backgroundColor:'white',
@@ -112,10 +112,53 @@ const styles = StyleSheet.create({
     padding:30,
   },
   arama:{
-    backgroundColor: '#ffffff',
+    backgroundColor: '#fff',
     margin: 10,
     padding: 10,
     borderRadius: 10,
     fontSize: 16,
+  },
+  detayContainer:{
+    flex:1,
+    backgroundColor: 'white',
+    margin:15,
+    padding:16,
+    borderRadius:10,
+  },
+  detayBaslik:{
+    fontSize:30,
+    fontWeight:'500',
+    textAlign:'center',
+    marginBottom:15,
+    borderBottomWidth:2,
+    borderColor:'#333',
+    paddingBottom:10,
+  },
+  detayBilgiler:{
+    fontWeight:'450',
+    color:'#222',
+    marginTop:10,
+    marginLeft:5,
+    textAlign:'justify'
+  },
+  detayMetin:{
+    marginTop:20,
+    textAlign:'justify',
+    backgroundColor:'#eee',
+    borderRadius:10,
+    padding:10,
+    borderStyle:'dashed',
+    borderWidth:1,
+    borderColor:'#bbb'
+  },
+  etiket:{
+    marginTop:10
+  },
+  etiketMetin:{
+    fontWeight:'600',
+    color: 'red'
+  },
+  etiketYeri:{
+    marginLeft:5
   },
 });
