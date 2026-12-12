@@ -5,13 +5,20 @@ import { StyleSheet, Text, View, FlatList, TextInput, TouchableOpacity, ScrollVi
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import {NavigationContainer} from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
+import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
+import {Ionicons} from '@expo/vector-icons';
 
 const Stack = createNativeStackNavigator();
+const Tab = createBottomTabNavigator();
 
 const calculateReadTime= (body= '') =>{
   const kelimeSayisi = body.trim().split(/\s+/).filter(Boolean).length;
-  //???
-  return Math.max(1, Math.ceil(kelimeSayisi /4));
+  const dakika= kelimeSayisi/200;
+  if(dakika<1){
+    const saniye= Math.max(1, Math.round(dakika*60));
+    return `${saniye} saniye`;
+  }
+  return `${Math.ceil(dakika)} dakika`;
 }
 
 function TitleScreen({navigation, route}) {
@@ -22,7 +29,7 @@ function TitleScreen({navigation, route}) {
 
   useEffect(()=>{
     navigation.setOptions({
-      title: activeTag === 'love' ? 'Love temalı bloglar' : `${activeTag} temalı bloglar`,
+      title:`${activeTag.toUpperCase()} Temalı Bloglar`,
     });
     setLoading(true);
     fetch(`https://dummyjson.com/posts/tag/${encodeURIComponent(activeTag)}`).then((response)=>response.json()).then((data)=> setPosts(data.posts||[])).catch((error)=> console.error('API hatası: ', error)).finally(()=> setLoading(false));
@@ -30,11 +37,22 @@ function TitleScreen({navigation, route}) {
 
   const filteredPosts= posts.filter((item) => item.title.toLowerCase().includes(searchText.trim().toLowerCase()));
 
+  const goToDetail = (item)=>{
+    if(navigation.push){
+      navigation.push('Detay',{post: item});
+    }
+    else{
+      navigation.navigate('Detay',{post: item});
+    }
+  };
+
   return (
     <View style={styles.container}>
       <TextInput style={styles.arama} value={searchText} onChangeText={setSearchText} placeholder="Ara"/>
       {loading?(
-        <View><ActivityIndicator/></View>
+        <View>
+          <ActivityIndicator size="large"/>
+        </View>
       ):(
 
       <FlatList data={filteredPosts} keyExtractor={(item) => item.id.toString()} contentContainerStyle={styles.liste} renderItem={({item})=> {
@@ -44,9 +62,9 @@ function TitleScreen({navigation, route}) {
         const readTime= calculateReadTime(item.body);
 
         return(
-          <TouchableOpacity style={styles.aaa} onPress={()=> navigation.push('Detay', {post:item})}>
+          <TouchableOpacity style={styles.aaa} onPress={()=> goToDetail(item)}>
             <Text style={styles.text}>{item.title}</Text>
-            <Text style={styles.bbb}>Görüntülenme: {views}     |     Beğeni: {likes}     |     Beğeni Oranı: %{likeRate}     |     Tahmini Okuma Süresi: {readTime} dk</Text>
+            <Text style={styles.bbb}>Görüntülenme: {views}     |     Beğeni: {likes}     |     Beğeni Oranı: %{likeRate}     |     Tahmini Okuma Süresi: {readTime}</Text>
           </TouchableOpacity>
           );
       }} ListEmptyComponent={<Text>Bulunamadı</Text>}/>
@@ -64,12 +82,40 @@ function DetailScreen({route, navigation}) {
   return(
     <ScrollView style={styles.detayContainer}>
     <Text style={styles.detayBaslik}>{post.title}</Text>
-    <Text style={styles.detayBilgiler}>Okuma süresi: {readTime} dk</Text>
+    <Text style={styles.detayBilgiler}>Okuma süresi: {readTime}</Text>
     <Text style={styles.detayBilgiler}>Beğeni: {likes} | Beğenememe: {dislikes} | Görüntülenme Sayısı: {post.views ?? 0}</Text>
 
-    <View style={styles.etiketYeri}>{(post.tags|| []).map((tag) => (<TouchableOpacity style={styles.etiket} key={tag} onPress={()=>navigation.push('Baslik',{tag})}><Text style={styles.etiketMetin}>#{tag}</Text></TouchableOpacity>))}</View>
+    <View style={styles.etiketYeri}>{(post.tags|| []).map((tag) => (<TouchableOpacity style={styles.etiket} key={tag} onPress={()=>navigation.push('BlogListesi',{tag})}><Text style={styles.etiketMetin}>#{tag}</Text></TouchableOpacity>))}</View>
     <Text style={styles.detayMetin}>    {post.body}</Text>
     </ScrollView>
+  );
+}
+
+function SavedScreen() {
+  return(
+    <View>
+      <Text>...</Text>
+    </View>
+  );
+}
+
+function HomeScreen(){
+  return(
+    <Tab.Navigator screenOptions={({route}) => ({
+      tabBarActiveTintColor: '#a79',
+      tabBarInactiveTintColor: '#666',
+      tabBarIcon: ({focused,color,size}) => {
+        const iconName =
+        route.name === 'Liste'
+        ? focused ? 'book' : 'book-outline'
+        : focused ? 'bookmark' : 'bookmark-outline';
+        return <Ionicons name={iconName} size={size} color={color} />;
+      },
+      })}>
+      <Tab.Screen name="Liste" component={TitleScreen} options={{title: 'Love temalı bloglar', tabBarLabel: 'Liste',}}/>
+      <Tab.Screen name="Kaydedilenler" component={SavedScreen} options={{title: 'Kaydedilenler', tabBarLabel: 'Kaydedilenler',}}/>
+      <Tab.Screen name="BlogListesi" component="TitleScreen" options={{title:'... Temalı Bloglar', tabBarButton:()=>null,}}/>
+    </Tab.Navigator>
   );
 }
 
@@ -79,7 +125,8 @@ export default function App() {
         <StatusBar style="auto" />
         <NavigationContainer>
           <Stack.Navigator>
-            <Stack.Screen name="Baslik" component={TitleScreen} options={{title: 'Love temalı bloglar'}}/>
+            <Stack.Screen name="AnaSayfa" component={HomeScreen} options={{ headerShown: false}}/>
+            <Stack.Screen name="BlogListesi" component={TitleScreen} options={{title: '... Temalı Bloglar'}}/>
             <Stack.Screen name="Detay" component={DetailScreen} options={{title: 'Detaylar'}}/>
           </Stack.Navigator>
         </NavigationContainer>
@@ -160,5 +207,8 @@ const styles = StyleSheet.create({
   },
   etiketYeri:{
     marginLeft:5
+  },
+  buyukHarf:{
+    textTransform:'uppercase',
   },
 });
