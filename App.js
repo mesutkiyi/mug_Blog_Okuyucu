@@ -7,9 +7,11 @@ import {NavigationContainer} from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import {Ionicons} from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
+const STORAGE_KEY='anahtar1234';
 
 const calculateReadTime= (body= '') =>{
   const kelimeSayisi = body.trim().split(/\s+/).filter(Boolean).length;
@@ -73,15 +75,19 @@ function TitleScreen({navigation, route}) {
   );
 }
 
-function DetailScreen({route, navigation}) {
+function DetailScreen({route, navigation, savedPosts, onToggleSave}) {
   const {post}= route.params;
   const likes= post.reactions?.likes ?? 0;
   const dislikes= post.reactions?.dislikes ?? 0;
   const readTime= calculateReadTime(post.body);
+  const isSaved= savedPosts.some((item)=>item.id===post.id);
 
   return(
     <ScrollView style={styles.detayContainer}>
     <Text style={styles.detayBaslik}>{post.title}</Text>
+    <TouchableOpacity style={[styles.kaydetButonu, isSaved&&styles.kaydedildi]} onPress={()=> onToggleSave(post)}>
+      <Text style={styles.kaydetMetin}>{isSaved?'Kaydedilenlerden çıkar':'Kaydet'}</Text>
+    </TouchableOpacity>
     <Text style={styles.detayBilgiler}>Okuma süresi: {readTime}</Text>
     <Text style={styles.detayBilgiler}>Beğeni: {likes} | Beğenememe: {dislikes} | Görüntülenme Sayısı: {post.views ?? 0}</Text>
 
@@ -91,15 +97,27 @@ function DetailScreen({route, navigation}) {
   );
 }
 
-function SavedScreen() {
+function SavedScreen({savedPosts, navigation}) {
   return(
-    <View>
-      <Text>...</Text>
+    <View style={styles.container}>
+      <FlatList data={savedPosts} keyExtractor={(item) => item.id.toString()} contentContainerStyle={styles.liste} renderItem={({item})=> {
+        const likes= item.reactions?.likes ?? 0;
+        const views= item.views ?? 0;
+        const likeRate= views > 0 ? ((likes/views)*100).toFixed(1):'-';
+        const readTime= calculateReadTime(item.body);
+
+        return(
+          <TouchableOpacity style={styles.aaa} onPress={()=> navigation.navigate('Detay', {post:item})}>
+          <Text style={styles.text}>{item.title}</Text>
+          <Text style={styles.bbb}>Görüntülenme: {views}     |     Beğeni: {likes}     |     Beğeni Oranı: %{likeRate}     |     Tahmini Okuma Süresi: {readTime}</Text>
+          </TouchableOpacity>
+        );
+      }} ListEmptyComponent={<Text>Bulunamadı</Text>}/>
     </View>
   );
 }
 
-function HomeScreen(){
+function HomeScreen({savedPosts}){
   return(
     <Tab.Navigator screenOptions={({route}) => ({
       tabBarActiveTintColor: '#a79',
@@ -113,21 +131,46 @@ function HomeScreen(){
       },
       })}>
       <Tab.Screen name="Liste" component={TitleScreen} options={{title: 'Love temalı bloglar', tabBarLabel: 'Liste',}}/>
-      <Tab.Screen name="Kaydedilenler" component={SavedScreen} options={{title: 'Kaydedilenler', tabBarLabel: 'Kaydedilenler',}}/>
-      <Tab.Screen name="BlogListesi" component="TitleScreen" options={{title:'... Temalı Bloglar', tabBarButton:()=>null,}}/>
+      <Tab.Screen name="Kaydedilenler" options={{title: 'Kaydedilenler', tabBarLabel: 'Kaydedilenler', tabBarBadge: savedPosts.length>0?savedPosts.length:undefined,}}>
+        {(props)=> <SavedScreen {...props} savedPosts={savedPosts}/>}
+      </Tab.Screen>
+      {/*<Tab.Screen name="BlogListesi" component="TitleScreen" options={{title:'... Temalı Bloglar', tabBarButton:()=>null,}}/>*/}
     </Tab.Navigator>
   );
 }
 
 export default function App() {
+  const [savedPosts, setSavedPosts]= useState([]);
+  useEffect(()=>{
+    AsyncStorage.getItem(STORAGE_KEY)
+    .then((raw)=>{
+      if(raw){
+        setSavedPosts(JSON.parse(raw));
+      }
+    })
+    .catch((err)=>console.error('Kayıt okuma hatası: ',err));
+  },[]);
+  const handleToggleSave=(post)=>{
+    setSavedPosts((prev)=>{
+      const exists=prev.some((item)=>item.id===post.id);
+      const updated= exists ? prev.filter((item)=>item.id!==post.id) : [...prev, post];
+      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated)).catch((err)=> console.error('Kayıt yazma hatası: ',err));
+      return updated;
+    });
+  };
+
   return (
     <SafeAreaProvider>
         <StatusBar style="auto" />
         <NavigationContainer>
           <Stack.Navigator>
-            <Stack.Screen name="AnaSayfa" component={HomeScreen} options={{ headerShown: false}}/>
+            <Stack.Screen name="AnaSayfa" options={{ headerShown: false}}>
+            {(props)=> <HomeScreen {...props} savedPosts={savedPosts}/>}
+            </Stack.Screen>
             <Stack.Screen name="BlogListesi" component={TitleScreen} options={{title: '... Temalı Bloglar'}}/>
-            <Stack.Screen name="Detay" component={DetailScreen} options={{title: 'Detaylar'}}/>
+            <Stack.Screen name="Detay" options={{title: 'Detaylar'}}>
+            {(props)=>(<DetailScreen {...props} savedPosts={savedPosts} onToggleSave={handleToggleSave}/>)}
+            </Stack.Screen>
           </Stack.Navigator>
         </NavigationContainer>
     </SafeAreaProvider>
@@ -182,7 +225,7 @@ const styles = StyleSheet.create({
     paddingBottom:10,
   },
   detayBilgiler:{
-    fontWeight:'450',
+    fontWeight:'500',
     color:'#222',
     marginTop:10,
     marginLeft:5,
@@ -208,7 +251,19 @@ const styles = StyleSheet.create({
   etiketYeri:{
     marginLeft:5
   },
-  buyukHarf:{
-    textTransform:'uppercase',
+  kaydetButonu:{
+    backgroundColor:'blue',
+    alignItems:'center',
+    padding:10,
+    borderRadius:20,
+    marginBottom:16,
+  },
+  kaydedildi:{
+    backgroundColor:'red',
+  },
+  kaydetMetin:{
+    color:'white',
+    fontWeight:'800',
+    fontSize:16,
   },
 });
