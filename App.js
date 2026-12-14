@@ -2,7 +2,7 @@ import React from 'react';
 import {useEffect, useState} from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, View, FlatList, TextInput, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {NavigationContainer} from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
@@ -52,7 +52,7 @@ function TitleScreen({navigation, route}) {
     <View style={styles.container}>
       <TextInput style={styles.arama} value={searchText} onChangeText={setSearchText} placeholder="Ara"/>
       {loading?(
-        <View>
+        <View style={styles.yukleniyorSimgesi}>
           <ActivityIndicator size="large"/>
         </View>
       ):(
@@ -66,10 +66,10 @@ function TitleScreen({navigation, route}) {
         return(
           <TouchableOpacity style={styles.aaa} onPress={()=> goToDetail(item)}>
             <Text style={styles.text}>{item.title}</Text>
-            <Text style={styles.bbb}>Görüntülenme: {views}     |     Beğeni: {likes}     |     Beğeni Oranı: %{likeRate}     |     Tahmini Okuma Süresi: {readTime}</Text>
+            <Text style={styles.bilgi}>Görüntülenme: {views}     |     Beğeni: {likes}     |     Beğeni Oranı: %{likeRate}     |     Tahmini Okuma Süresi: {readTime}</Text>
           </TouchableOpacity>
           );
-      }} ListEmptyComponent={<Text>Bulunamadı</Text>}/>
+      }} ListEmptyComponent={<Text style={styles.bosKayit}>Bulunamadı</Text>}/>
       )}
     </View>
   );
@@ -89,7 +89,7 @@ function DetailScreen({route, navigation, savedPosts, onToggleSave}) {
       <Text style={styles.kaydetMetin}>{isSaved?'Kaydedilenlerden çıkar':'Kaydet'}</Text>
     </TouchableOpacity>
     <Text style={styles.detayBilgiler}>Okuma süresi: {readTime}</Text>
-    <Text style={styles.detayBilgiler}>Beğeni: {likes} | Beğenememe: {dislikes} | Görüntülenme Sayısı: {post.views ?? 0}</Text>
+    <Text style={styles.detayBilgiler}>Beğeni: {likes} | Beğenmeme: {dislikes} | Görüntülenme Sayısı: {post.views ?? 0}</Text>
 
     <View style={styles.etiketYeri}>{(post.tags|| []).map((tag) => (<TouchableOpacity style={styles.etiket} key={tag} onPress={()=>navigation.push('BlogListesi',{tag})}><Text style={styles.etiketMetin}>#{tag}</Text></TouchableOpacity>))}</View>
     <Text style={styles.detayMetin}>    {post.body}</Text>
@@ -109,10 +109,10 @@ function SavedScreen({savedPosts, navigation}) {
         return(
           <TouchableOpacity style={styles.aaa} onPress={()=> navigation.navigate('Detay', {post:item})}>
           <Text style={styles.text}>{item.title}</Text>
-          <Text style={styles.bbb}>Görüntülenme: {views}     |     Beğeni: {likes}     |     Beğeni Oranı: %{likeRate}     |     Tahmini Okuma Süresi: {readTime}</Text>
+          <Text style={styles.bilgi}>Görüntülenme: {views}     |     Beğeni: {likes}     |     Beğeni Oranı: %{likeRate}     |     Tahmini Okuma Süresi: {readTime}</Text>
           </TouchableOpacity>
         );
-      }} ListEmptyComponent={<Text>Bulunamadı</Text>}/>
+      }} ListEmptyComponent={<Text style={styles.bosKayit}>Burada hiçbir şey yok...</Text>}/>
     </View>
   );
 }
@@ -134,7 +134,6 @@ function HomeScreen({savedPosts}){
       <Tab.Screen name="Kaydedilenler" options={{title: 'Kaydedilenler', tabBarLabel: 'Kaydedilenler', tabBarBadge: savedPosts.length>0?savedPosts.length:undefined,}}>
         {(props)=> <SavedScreen {...props} savedPosts={savedPosts}/>}
       </Tab.Screen>
-      {/*<Tab.Screen name="BlogListesi" component="TitleScreen" options={{title:'... Temalı Bloglar', tabBarButton:()=>null,}}/>*/}
     </Tab.Navigator>
   );
 }
@@ -181,12 +180,11 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#ccc',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   text:{
-    fontSize:40,
+    fontSize:25,
     fontWeight:'700',
+    marginBottom:10,
   },
   aaa:{
     backgroundColor:'white',
@@ -194,7 +192,7 @@ const styles = StyleSheet.create({
     padding:16,
     margin:10,
   },
-  bbb:{
+  bilgi:{
     fontSize:15,
     color:'red',
   },
@@ -242,14 +240,21 @@ const styles = StyleSheet.create({
     borderColor:'#bbb'
   },
   etiket:{
-    marginTop:10
+    marginTop:10,
+    backgroundColor:'#fcc',
+    padding:10,
+    borderRadius:20,
   },
   etiketMetin:{
     fontWeight:'600',
     color: 'red'
   },
   etiketYeri:{
-    marginLeft:5
+    marginLeft:5,
+    marginTop:10,
+    flexDirection:'row',
+    flexWrap:'wrap',
+    gap:6,
   },
   kaydetButonu:{
     backgroundColor:'blue',
@@ -264,6 +269,16 @@ const styles = StyleSheet.create({
   kaydetMetin:{
     color:'white',
     fontWeight:'800',
+    fontSize:16,
+  },
+  yukleniyorSimgesi:{
+    flex:1,
+    justifyContent:'center',
+    alignItems:'center',
+  },
+  bosKayit:{
+    textAlign:'center',
+    margin:20,
     fontSize:16,
   },
 });

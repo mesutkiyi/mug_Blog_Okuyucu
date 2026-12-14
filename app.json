@@ -19,6 +19,10 @@
     },
     "web": {
       "favicon": "./assets/BlogOkuyucu_Icon.png"
-    }
+    },
+    "plugins": [
+      "expo-font",
+      "expo-status-bar"
+    ]
   }
 }
