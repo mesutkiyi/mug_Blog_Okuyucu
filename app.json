@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Blog Okuyucu",
+    "name": "BLOveG",
     "slug": "Blog_Okuyucu",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -12,10 +12,9 @@
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/BlogOkuyucu_Icon_Seffaf.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+        "foregroundImage": "./assets/BlogOkuyucu_Icon_Seffaf_2.png",
+      },
+      "package": "com.blovege.Blog_Okuyucu"
     },
     "web": {
       "favicon": "./assets/BlogOkuyucu_Icon.png"
@@ -23,6 +22,11 @@
     "plugins": [
       "expo-font",
       "expo-status-bar"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "ef434e63-d486-46ff-9128-7dec08cfab74"
+      }
+    }
   }
 }
